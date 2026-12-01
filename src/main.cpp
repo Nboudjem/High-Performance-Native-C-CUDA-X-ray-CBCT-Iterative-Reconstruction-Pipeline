@@ -36,8 +36,9 @@ namespace {
 //     rows = 768
 //     cols = 972
 //
-// No transpose and no vertical flip are applied.
-// The returned buffer is row-major:
+// The TIFF is read in its original (raw) orientation. The Python
+// preprocessing transform np.transpose(np.flipud(image)) is applied
+// separately by trafo() below. The returned buffer is row-major:
 //     image[row * cols + col]
 // -----------------------------------------------------------------------------
 
@@ -263,6 +264,40 @@ std::vector<float> read_tiff(
 
 
 // -----------------------------------------------------------------------------
+// Match the Python preprocessing transform exactly:
+//     trafo = lambda image: np.transpose(np.flipud(image))
+//
+// Input shape:  (rows, cols)
+// Output shape: (cols, rows)
+// Both input and output are stored contiguously in row-major order.
+// -----------------------------------------------------------------------------
+
+std::vector<float> trafo(
+    const std::vector<float>& input,
+    int rows,
+    int cols)
+{
+    if (input.size() != static_cast<std::size_t>(rows) * cols) {
+        throw std::runtime_error("Invalid image size in trafo()");
+    }
+
+    std::vector<float> output(
+        static_cast<std::size_t>(cols) * rows);
+
+    for (int r = 0; r < rows; ++r) {
+        for (int c = 0; c < cols; ++c) {
+            // flipud: source row = rows - 1 - r
+            // transpose: output row = c, output col = r
+            output[static_cast<std::size_t>(c) * rows + r] =
+                input[static_cast<std::size_t>(rows - 1 - r) * cols + c];
+        }
+    }
+
+    return output;
+}
+
+
+// -----------------------------------------------------------------------------
 // Write a 2D float32 TIFF.
 // -----------------------------------------------------------------------------
 
@@ -438,8 +473,16 @@ int main()
         // =====================================================================
 
         const int walnut_id = 1;
+        
+        // Multi-Orbit Reconstruction Overview:
+	// All selected scan orbits (e.g., tubeV1, tubeV2, tubeV3) are concatenated into a
+	// single unified 3D cone-beam geometry (cone_vec) and projection dataset rather
+	// than being reconstructed separately. During each Nesterov Accelerated Gradient
+	// Descent iteration, the forward and backward projectors evaluate all angles
+	// across all combined orbits simultaneously to update a single shared 3D volume
+	// with a non-negativity constraint (x >= 0).
 
-        const std::vector<int> orbits_to_recon = {1};
+        const std::vector<int> orbits_to_recon = {1, 2, 3};
 
         const int angular_sub_sampling = 10;
 
@@ -457,16 +500,14 @@ int main()
         // TIFF DIMENSIONS
         // =====================================================================
 
-        // Measured directly from the three TIFF files:
-        //
-        // di000000.tif:  (768, 972)
-        // io000000.tif:  (768, 972)
-        // scan_000001.tif: (768, 972)
-        //
-        // No transpose or flip is applied.
+        // Raw TIFF dimensions before the Python-equivalent transform.
+        // Python applies np.transpose(np.flipud(image)), so the ASTRA
+        // detector dimensions after transformation are 972 x 768.
+        constexpr int raw_rows = 768;
+        constexpr int raw_cols = 972;
 
-        constexpr int projs_rows = 768;
-        constexpr int projs_cols = 972;
+        constexpr int projs_rows = raw_cols; // 972 after transpose
+        constexpr int projs_cols = raw_rows; // 768 after transpose
 
 
         if (angular_sub_sampling <= 0) {
@@ -587,11 +628,14 @@ int main()
             // Dark field
             // -----------------------------------------------------------------
 
-            std::vector<float> dark =
+            std::vector<float> dark_raw =
                 read_tiff(
                     orbit_data_path / dark_name,
-                    projs_rows,
-                    projs_cols);
+                    raw_rows,
+                    raw_cols);
+
+            std::vector<float> dark =
+                trafo(dark_raw, raw_rows, raw_cols);
 
 
             const std::size_t img_elems =
@@ -608,11 +652,14 @@ int main()
 
             for (const std::string& fn : flat_name) {
 
-                std::vector<float> f_tmp =
+                std::vector<float> flat_raw =
                     read_tiff(
                         orbit_data_path / fn,
-                        projs_rows,
-                        projs_cols);
+                        raw_rows,
+                        raw_cols);
+
+                std::vector<float> f_tmp =
+                    trafo(flat_raw, raw_rows, raw_cols);
 
 
                 for (std::size_t k = 0; k < img_elems; ++k) {
@@ -652,11 +699,14 @@ int main()
                       << ".tif";
 
 
-                std::vector<float> proj_img =
+                std::vector<float> proj_raw =
                     read_tiff(
                         orbit_data_path / fname.str(),
-                        projs_rows,
-                        projs_cols);
+                        raw_rows,
+                        raw_cols);
+
+                std::vector<float> proj_img =
+                    trafo(proj_raw, raw_rows, raw_cols);
 
 
                 float* dst_slice =
@@ -695,6 +745,7 @@ int main()
                     }
 
 
+                    // Python: -np.log((projection - dark) / (flat - dark))
                     dst_slice[k] = -std::log(ratio);
                 }
             }
