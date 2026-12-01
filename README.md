@@ -1,5 +1,7 @@
 ## High-Performance-Native-C-CUDA-X-ray-CBCT-Iterative-Reconstruction-Pipeline
-## Under optimization and tests !!!!!
+## The c++ version works perfectly
+## Under optimization, tests to run it as fast as possible!
+
 A high-performance native C++ and CUDA implementation for 3D X-ray Computed Tomography (CT) Iterative reconstruction, optimized for the **Walnut dataset**. This project migrates a Python/ASTRA-toolbox workflow into a streamlined, high-throughput GPU architecture utilizing custom Nesterov Accelerated Gradient Descent (AGD) and OpenCV preprocessing.
 
 
@@ -57,41 +59,17 @@ To enable native C++ and CUDA projection operations, you need to clone and build
 ```bash
 # 1. Clone the ASTRA-toolbox repository
 git clone https://github.com/astra-toolbox/astra-toolbox.git
-cd astra-toolbox
+cd astra-toolbox/build/linux
 
 # 2. Configure and build (adjust CUDA paths if necessary)
 ./autogen.sh
 ./configure --with-cuda=/usr/local/cuda
-make -j$(nproc)
+ 
 
 # 3. Install headers and libraries system-wide (installs to /usr/local/astra)
-sudo make install
+make 
+make install-dev
 ```
-
----
-
-## ⚙️ Building the Project
-
-1. **Clone your repository and navigate into it**:
-   ```bash
-   git clone https://github.com/your-username/WalnutCBCT-CUDA.git
-   cd WalnutCBCT-CUDA
-   ```
-
-2. **Create and enter the build directory**:
-   ```bash
-   mkdir -p build && cd build
-   ```
-
-3. **Configure the project with CMake**:
-   ```bash
-   cmake -DCMAKE_BUILD_TYPE=Release ..
-   ```
-
-4. **Compile the executable**:
-   ```bash
-   make -j$(nproc)
-   ```
 
 ---
 
@@ -100,7 +78,7 @@ sudo make install
 Run the compiled executable directly from your build directory:
 
 ```bash
-./WalnutCT
+./main
 ```
 
 The pipeline will:
