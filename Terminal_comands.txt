@@ -1,0 +1,39 @@
+    1  ls
+    2  git clone https://github.com/astra-toolbox/astra-toolbox.git
+    3  ls
+    4  cd astra-toolbox/build/linux/
+    5  ls
+    6  ./autogen.sh 
+    7  apt install -y libtool libtool-bin
+    8  ./autogen.sh 
+    9  ./configure --with-cuda=/usr/local/cuda
+   10  make
+   11  make install-dev
+   12  ls
+   13  de
+   14  cd
+   15  ls
+   16  cd /content/
+   17  ls
+   18  cd drive/
+   19  ls
+   20  cd MyDrive/
+   21  ls
+   22  cd Walnutc
+   23  cd WalnutCBCT/
+   24  ls
+   25  cd src/
+   26  ls
+   27  g++ -std=c++17 -O3 -DASTRA_CUDA
+   28  main.cpp NesterovOptimizer.cpp
+   29  -I/content/astra-toolbox/include
+   30  -I/content/astra-toolbox/include/astra
+   31  -L/content/astra-toolbox/build/linux/.libs
+   32  -Wl,-rpath,/content/astra-toolbox/build/linux/.libs
+   33  -lastra -ltiff -o main
+   34  export LD_LIBRARY_PATH=/content/astra-toolbox/build/linux/.libs:$LD_LIBRARY_PATH ./main
+   35  g++ -std=c++17 -O3 -DASTRA_CUDA main.cpp NesterovOptimizer.cpp -I/content/astra-toolbox/include -I/content/astra-toolbox/include/astra -L/content/astra-toolbox/build/linux/.libs -Wl,-rpath,/content/astra-toolbox/build/linux/.libs -lastra -ltiff -o main
+   36  export LD_LIBRARY_PATH=/content/astra-toolbox/build/linux/.libs:$LD_LIBRARY_PATH
+   37  ./main
+   38  history
+   39  history > terminal_history.txt
